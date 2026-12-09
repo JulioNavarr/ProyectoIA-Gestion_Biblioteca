@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Gestor de préstamos de material de la biblioteca del instituto.">
+  <title>Biblioteca | Gestor de préstamos</title>
+  <link rel="stylesheet" href="css/styles.css?v=3">
+  <script src="js/storage.js?v=3"></script>
+  <script>
+    document.documentElement.dataset.tema = cargarTema();
+  </script>
+</head>
+<body>
+  <header class="cabecera">
+    <div class="contenedor cabecera__contenido">
+      <div class="cabecera__marca">
+        <span class="cabecera__icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        </span>
+        <div>
+          <p class="cabecera__etiqueta">Biblioteca del instituto</p>
+          <h1 class="cabecera__titulo">Gestor de préstamos</h1>
+        </div>
+      </div>
+
+      <div class="cabecera__acciones">
+        <button type="button" class="boton boton--principal" id="boton-nuevo-prestamo">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Nuevo préstamo
+        </button>
+        <button type="button" class="boton-tema" id="boton-tema" aria-pressed="false" aria-label="Cambiar a modo oscuro" title="Cambiar a modo oscuro">
+          <span class="boton-tema__icono" id="icono-tema" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
+          <span class="boton-tema__texto" id="texto-tema">Modo oscuro</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-layout">
+    <aside class="navegacion" aria-label="Navegación principal">
+      <nav class="navegacion__lista">
+        <button type="button" class="nav-item nav-item--activa" data-pestana="inicio" aria-current="page">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>Inicio</span>
+        </button>
+        <button type="button" class="nav-item" data-pestana="catalogo">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Catálogo</span>
+        </button>
+        <button type="button" class="nav-item" data-pestana="prestamos">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          <span>Préstamos</span>
+        </button>
+        <button type="button" class="nav-item" data-pestana="historial">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>Historial</span>
+        </button>
+      </nav>
+    </aside>
+
+    <main class="contenedor-principal">
+      <p id="mensaje" class="mensaje" role="status" aria-live="polite" hidden></p>
+
+      <!-- Inicio -->
+      <section id="panel-inicio" class="panel panel--activo" aria-labelledby="titulo-inicio">
+        <div class="panel__cabecera">
+          <h2 id="titulo-inicio">Resumen</h2>
+          <p>Estado general de la biblioteca en este momento.</p>
+        </div>
+
+        <div class="rejilla-datos">
+          <article class="dato dato--teal">
+            <span class="dato__icono" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+            <div class="dato__contenido">
+              <span class="dato__numero" id="dato-articulos">0</span>
+              <span class="dato__texto">Artículos en el catálogo</span>
+            </div>
+          </article>
+          <article class="dato dato--verde">
+            <span class="dato__icono" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+            <div class="dato__contenido">
+              <span class="dato__numero" id="dato-disponibles">0</span>
+              <span class="dato__texto">Disponibles</span>
+            </div>
+          </article>
+          <article class="dato dato--azul">
+            <span class="dato__icono" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+            <div class="dato__contenido">
+              <span class="dato__numero" id="dato-prestados">0</span>
+              <span class="dato__texto">Prestados</span>
+            </div>
+          </article>
+          <article class="dato dato--coral">
+            <span class="dato__icono" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+            <div class="dato__contenido">
+              <span class="dato__numero" id="dato-retrasados">0</span>
+              <span class="dato__texto">Préstamos retrasados</span>
+            </div>
+          </article>
+        </div>
+
+        <div class="tarjeta">
+          <div class="tarjeta__cabecera">
+            <h3>Préstamos retrasados</h3>
+            <button type="button" class="boton boton--secundario boton--pequeno" id="boton-ver-prestamos">Ver préstamos</button>
+          </div>
+          <ul id="lista-retrasos" class="lista-avisos"></ul>
+        </div>
+
+        <div class="tarjeta tarjeta--separada">
+          <div class="tarjeta__cabecera">
+            <h3>Vencen pronto</h3>
+            <button type="button" class="boton boton--secundario boton--pequeno" id="boton-ver-prestamos-vencen">Ver préstamos</button>
+          </div>
+          <ul id="lista-vencen" class="lista-avisos"></ul>
+        </div>
+      </section>
+
+      <!-- Catálogo -->
+      <section id="panel-catalogo" class="panel" aria-labelledby="titulo-catalogo">
+        <div class="panel__cabecera">
+          <h2 id="titulo-catalogo">Catálogo</h2>
+          <p>Añade, edita o elimina el material de la biblioteca.</p>
+        </div>
+
+        <div class="disposicion">
+          <form id="form-articulo" class="tarjeta formulario">
+            <h3 id="titulo-formulario-articulo">Nuevo artículo</h3>
+
+            <div class="campo">
+              <label for="articulo-codigo">Código</label>
+              <input type="text" id="articulo-codigo" name="codigo" required maxlength="20" placeholder="Ej.: LIB-001" autocomplete="off">
+            </div>
+
+            <div class="campo">
+              <label for="articulo-nombre">Nombre</label>
+              <input type="text" id="articulo-nombre" name="nombre" required maxlength="80" placeholder="Ej.: Don Quijote de la Mancha" autocomplete="off">
+            </div>
+
+            <div class="campo">
+              <label for="articulo-tipo">Tipo</label>
+              <select id="articulo-tipo" name="tipo" required>
+                <option value="">Selecciona un tipo</option>
+                <option value="Libro">Libro</option>
+                <option value="Revista">Revista</option>
+                <option value="DVD">DVD</option>
+                <option value="Ordenador">Ordenador</option>
+                <option value="Juego">Juego</option>
+                <option value="Otro">Otro</option>
+              </select>
+            </div>
+
+            <div class="formulario__acciones">
+              <button type="submit" class="boton boton--principal" id="boton-guardar">Añadir artículo</button>
+              <button type="button" class="boton boton--secundario" id="boton-cancelar" hidden>Cancelar</button>
+            </div>
+
+            <p class="ayuda" id="ayuda-formulario">El estado se cambia solo al prestar o devolver.</p>
+          </form>
+
+          <div class="tarjeta">
+            <div class="barra-herramientas">
+              <div class="campo">
+                <label for="buscar">Buscar</label>
+                <input type="search" id="buscar" placeholder="Nombre o código..." autocomplete="off">
+              </div>
+              <div class="campo">
+                <label for="filtro-tipo">Filtrar por tipo</label>
+                <select id="filtro-tipo">
+                  <option value="">Todos los tipos</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="acciones">
+              <button type="button" class="boton boton--secundario boton--pequeno" id="boton-ejemplos">Cargar ejemplos</button>
+            </div>
+
+            <p class="contador" id="contador-catalogo">Sin artículos en el catálogo</p>
+
+            <div class="tabla-contenedor" id="contenedor-catalogo" hidden>
+              <table class="tabla">
+                <thead>
+                  <tr>
+                    <th scope="col">Código</th>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Tipo</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col" class="celda-acciones">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="tabla-catalogo"></tbody>
+              </table>
+            </div>
+
+            <p id="vacio-catalogo" class="vacio">El catálogo está vacío. Añade un artículo.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Préstamos -->
+      <section id="panel-prestamos" class="panel" aria-labelledby="titulo-prestamos">
+        <div class="panel__cabecera">
+          <h2 id="titulo-prestamos">Préstamos</h2>
+          <p>Registra una salida y marca la devolución cuando vuelva el material.</p>
+        </div>
+
+        <div class="disposicion">
+          <form id="form-prestamo" class="tarjeta formulario">
+            <h3>Nuevo préstamo</h3>
+
+            <div class="campo">
+              <label for="prestamo-articulo">Artículo</label>
+              <select id="prestamo-articulo" required>
+                <option value="">Selecciona un artículo</option>
+              </select>
+            </div>
+
+            <div class="campo">
+              <label for="prestamo-persona">Persona</label>
+              <input type="text" id="prestamo-persona" required maxlength="60" placeholder="Nombre y apellidos" autocomplete="off">
+            </div>
+
+            <div class="campo">
+              <label for="prestamo-fecha">Fecha de devolución prevista</label>
+              <input type="date" id="prestamo-fecha" required>
+            </div>
+
+            <div class="formulario__acciones">
+              <button type="submit" class="boton boton--principal">Registrar préstamo</button>
+            </div>
+
+            <p class="ayuda" id="ayuda-prestamo">Solo aparecen los artículos disponibles.</p>
+          </form>
+
+          <div class="tarjeta">
+            <div class="tarjeta__cabecera">
+              <h3>Préstamos activos</h3>
+              <span class="contador" id="contador-prestamos">Ninguno</span>
+            </div>
+
+            <div class="tabla-contenedor" id="contenedor-prestamos" hidden>
+              <table class="tabla">
+                <thead>
+                  <tr>
+                    <th scope="col">Artículo</th>
+                    <th scope="col">Persona</th>
+                    <th scope="col">Prestado el</th>
+                    <th scope="col">Devolución prevista</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col" class="celda-acciones">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="tabla-prestamos"></tbody>
+              </table>
+            </div>
+
+            <p id="vacio-prestamos" class="vacio">No hay préstamos activos.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Historial -->
+      <section id="panel-historial" class="panel" aria-labelledby="titulo-historial">
+        <div class="panel__cabecera">
+          <h2 id="titulo-historial">Historial</h2>
+          <p>Consulta todos los préstamos que ha tenido un artículo.</p>
+        </div>
+
+        <div class="tarjeta">
+          <div class="campo campo--mediano">
+            <label for="historial-articulo">Artículo</label>
+            <select id="historial-articulo">
+              <option value="">Selecciona un artículo</option>
+            </select>
+          </div>
+
+          <p class="contador" id="historial-resumen"></p>
+
+          <div class="tabla-contenedor" id="contenedor-historial" hidden>
+            <table class="tabla">
+              <thead>
+                <tr>
+                  <th scope="col">Persona</th>
+                  <th scope="col">Prestado el</th>
+                  <th scope="col">Devolución prevista</th>
+                  <th scope="col">Devuelto el</th>
+                  <th scope="col">Estado</th>
+                </tr>
+              </thead>
+              <tbody id="tabla-historial"></tbody>
+            </table>
+          </div>
+
+          <p id="vacio-historial" class="vacio">Selecciona un artículo para ver sus préstamos.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <nav class="navegacion-inferior" aria-label="Navegación móvil">
+    <button type="button" class="nav-item nav-item--activa" data-pestana="inicio" aria-current="page">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Inicio</span>
+    </button>
+    <button type="button" class="nav-item" data-pestana="catalogo">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span>Catálogo</span>
+    </button>
+    <button type="button" class="nav-item" data-pestana="prestamos">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+      <span>Préstamos</span>
+    </button>
+    <button type="button" class="nav-item" data-pestana="historial">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span>Historial</span>
+    </button>
+  </nav>
+
+  <footer class="pie">
+    <div class="contenedor pie__contenido">
+      <p>Los datos se guardan solo en este navegador (localStorage). Si borras los datos del navegador, se perderán.</p>
+    </div>
+  </footer>
+
+  <noscript>
+    <p class="aviso-noscript">Esta aplicación necesita JavaScript para funcionar.</p>
+  </noscript>
+
+  <script>
+    document.documentElement.dataset.tema = cargarTema();
+  </script>
+  <script src="js/app.js?v=3"></script>
+</body>
+</html>

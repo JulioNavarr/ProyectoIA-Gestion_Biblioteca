@@ -1,22 +1,27 @@
 # AGENTS.md
 
-## Repository state
-- Static app (no build step, no dependencies): `index.html`, `css/styles.css`, `js/storage.js`, `js/app.js`, `README.md`.
-- Entry point: open `index.html` directly in a browser; data lives in `localStorage` key `biblioteca-prestamos`.
-- Theme preference is presentation-only and uses its own `localStorage` key `biblioteca-tema`. `js/storage.js` loads in `<head>` so the saved theme is applied before the first paint.
-- No npm/bundler/server/test tooling. Optional syntax check if Node is available: `node --check js/storage.js` and `node --check js/app.js`.
-- Docs: `docs/AGENTS.md`, `docs/MEMORY.md`.
+## Estado del repositorio
+- Aplicación estática (sin compilación ni dependencias): `index.html`, `css/styles.css`, `js/storage.js`, `js/logica.js`, `js/app.js`, `README.md`, `tests/` y `specs/`.
+- Punto de entrada: abrir `index.html` directamente en el navegador; los datos viven en `localStorage`, clave `biblioteca-prestamos`.
+- La preferencia de tema solo afecta a la presentación y usa su propia clave de `localStorage`, `biblioteca-tema`. `js/storage.js` se carga en `<head>` para aplicar el tema guardado antes de pintar la página por primera vez.
+- `js/logica.js` contiene funciones puras (normalización, estados, filtros y orden del Historial) y utilidades de los modales de artículo (`tiposDisponibles`, `etiquetaConfirmacion`, `esNombreVacio`); se carga antes de `js/app.js`. Su guarda `module.exports` permite probarla con Node sin afectar al navegador.
+- `tests/` contiene las pruebas automáticas de la lógica (incluida `tests/accionesArticulo.test.js`); no hay npm ni dependencias externas.
+- Comprobación de sintaxis opcional si hay Node: `node --check js/storage.js`, `node --check js/logica.js` y `node --check js/app.js`.
+- Documentación: `docs/AGENTS.md`, `docs/MEMORY.md`, `docs/constitution.md` (6 principios innegociables).
 
-## Project constraints (honor when implementing)
-- Build a static library loan manager for a school library using only plain HTML, CSS, and JavaScript.
-- The app must run by opening `index.html` directly in a browser; no server, build step, installs, or database.
-- Persist all data in browser `localStorage`.
-- Keep the UI responsive and usable on mobile.
-- Required scope: material catalog CRUD (code, name, type, status), listing with name search and type filter, loan registration (item, borrower, due date), return flow that marks items available, and a simple per-item loan history.
+## Restricciones del proyecto (respetar al implementar)
+- Crear un gestor estático de préstamos para la biblioteca de un instituto usando solo HTML, CSS y JavaScript puros.
+- La aplicación debe funcionar abriendo `index.html` directamente en un navegador; sin servidor, compilación, instalaciones ni base de datos.
+- Guardar todos los datos en el `localStorage` del navegador.
+- Mantener la interfaz adaptable y usable en móvil.
+- Alcance obligatorio: altas, bajas, cambios y consultas del catálogo de material (código, nombre, tipo, estado); listado con búsqueda por nombre y filtro por tipo; registro de préstamos (artículo, persona, fecha prevista); devolución que marca el artículo como disponible; e historial sencillo de préstamos por artículo.
 
-## Maintenance
-- If source files or tooling are added, update this file with verified commands, entrypoints, and any non-obvious structure. Remove stale statements.
-- `index.html` loads CSS and JS with `?v=3`. Bump that number after editing those files so browsers do not reuse cached copies.
+## Mantenimiento
+- Si se añaden archivos fuente o herramientas, actualizar este archivo con los comandos, puntos de entrada y estructura no evidente ya verificados. Eliminar las afirmaciones obsoletas.
+- `index.html` carga CSS y JS con `?v=8`. Subir ese número después de editar esos archivos para que el navegador no reutilice copias en caché.
+
+## Idioma
+- Todo el contenido de los archivos `.md` y cualquier texto nuevo (documentación, comentarios, mensajes) debe estar en español. No se traducen nombres de archivo, comandos, APIs ni términos propios del código.
 
 ## Memoria
 - Al empezar, lee `MEMORY.md` para conocer el estado del proyecto y las decisiones
@@ -28,14 +33,17 @@ porqué) y errores a evitar.
 dejarlo en la memoria.
 - No guardes nunca datos sensibles (claves, tokens, datos personales).
 
-## Comandos cortos
+## Comandos
+
+- Tests de la lógica: `node --test`
+- Sintaxis: `node --check js/storage.js`, `node --check js/logica.js` y `node --check js/app.js`
 
 ### refactoriza
 Cuando el usuario escriba exactamente "refactoriza" (o "refactoriza todo"), realiza una refactorización completa del proyecto con estos pasos, en este orden:
 
 1. **Análisis completo**:
-   - Lee todos los archivos del proyecto: `index.html`, `css/styles.css`, `js/storage.js`, `js/app.js`.
-   - Busca: código muerto (funciones/variables no usadas), inconsistencias de estilo/nomenclatura, duplicación de lógica, código comentado obsoleto, malas prácticas y posibles bugs evidentes.
+   - Lee todos los archivos del proyecto: `index.html`, `css/styles.css`, `js/storage.js`, `js/logica.js`, `js/app.js`.
+   - Busca: código muerto (funciones/variables no usadas), inconsistencias de estilo/nomenclatura, duplicación de lógica, código comentado obsoleto, malas prácticas y posibles errores evidentes.
 
 2. **Plan de cambios**:
    - Antes de modificar nada, resume brevemente los problemas encontrados y los cambios que vas a hacer.
@@ -43,7 +51,7 @@ Cuando el usuario escriba exactamente "refactoriza" (o "refactoriza todo"), real
 3. **Aplicar cambios**:
    - Refactoriza de forma segura, manteniendo el comportamiento exacto.
    - Prioriza: legibilidad, consistencia, eliminación de código muerto y simplificación.
-   - No cambies la funcionalidad visible ni añadas features nuevas.
+   - No cambies la funcionalidad visible ni añadas funciones nuevas.
    - Respeta las restricciones del proyecto (solo HTML/CSS/JS puro, localStorage, sin dependencias).
 
 4. **Informe de cambios**:
@@ -53,7 +61,10 @@ Cuando el usuario escriba exactamente "refactoriza" (o "refactoriza todo"), real
      - Motivo de cada cambio importante
 
 5. **Verificación**:
-   - Ejecuta los checks disponibles: `node --check js/storage.js` y `node --check js/app.js`.
+   - Ejecuta las comprobaciones disponibles: `node --test` y `node --check js/storage.js`, `node --check js/logica.js` y `node --check js/app.js`.
    - Si no hay errores de sintaxis, confirma que el proyecto sigue funcionando correctamente.
    - Recuerda al usuario que debe probar manualmente en el navegador (abrir `index.html`) las funcionalidades principales: catálogo, préstamos y devoluciones.
-   - Si tocaste CSS o JS, avisa que debe subirse el `?v=` en `index.html`.
+   - Si tocaste CSS o JS, avisa que debe subir el `?v=` (actualmente `?v=8`) en `index.html`.
+
+## Reglas
+- Lee `docs/constitution.md` y la spec activa (`specs/NNN-*/`) antes de tocar código.

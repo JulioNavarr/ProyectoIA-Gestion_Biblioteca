@@ -8,6 +8,7 @@ let datos = cargarDatos();
 let temaActual = cargarTema();
 let idEnEdicion = null;
 let temporizadorMensaje = null;
+const buscadores = Object.create(null);
 
 /* Texto y clase CSS de cada estado de préstamo. */
 const ESTADOS = {
@@ -21,6 +22,195 @@ const ESTADOS = {
 /* Atajo de document.getElementById. */
 function porId(id) {
   return document.getElementById(id);
+}
+
+/* 1.1. Controlador genérico de buscadores con sugerencias */
+
+function registrarBuscador(config) {
+  const entrada = Object.assign({ sugerencias: [], indice: -1 }, config);
+  buscadores[entrada.clave] = entrada;
+
+  const input = porId(entrada.inputId);
+  const lista = porId(entrada.listaId);
+
+  input.addEventListener('input', function () {
+    abrirSugerencias(entrada.clave);
+    if (entrada.alEscribir) {
+      entrada.alEscribir();
+    }
+  });
+
+  input.addEventListener('focus', function () {
+    abrirSugerencias(entrada.clave);
+  });
+
+  input.addEventListener('blur', function () {
+    cerrarSugerencias(entrada.clave);
+  });
+
+  input.addEventListener('keydown', function (evento) {
+    manejarTeclasBuscador(entrada.clave, evento);
+  });
+
+  lista.addEventListener('mousedown', evitarPerderFoco);
+  lista.addEventListener('click', function (evento) {
+    manejarClicSugerencias(entrada.clave, evento);
+  });
+}
+
+function abrirSugerencias(clave) {
+  const entrada = buscadores[clave];
+
+  if (!entrada) {
+    return;
+  }
+
+  const input = porId(entrada.inputId);
+  const lista = porId(entrada.listaId);
+
+  if (input.disabled) {
+    cerrarSugerencias(clave);
+    return;
+  }
+
+  entrada.sugerencias = entrada.obtenerOpciones(input.value).slice(0, LIMITE_SUGERENCIAS_HISTORIAL);
+  entrada.indice = -1;
+  input.setAttribute('aria-expanded', 'true');
+  input.removeAttribute('aria-activedescendant');
+
+  if (entrada.sugerencias.length === 0) {
+    lista.innerHTML = '<li class="buscador__vacio">' + escapar(entrada.mensajeVacio) + '</li>';
+  } else {
+    lista.innerHTML = entrada.sugerencias.map(function (opcion, indice) {
+      return '<li class="buscador__opcion" id="' + entrada.clave + '-sugerencia-' + indice + '"' +
+        ' role="option" aria-selected="false" data-indice="' + indice + '">' +
+        escapar(entrada.etiqueta(opcion)) +
+      '</li>';
+    }).join('');
+  }
+
+  lista.hidden = false;
+}
+
+function cerrarSugerencias(clave) {
+  const entrada = buscadores[clave];
+
+  if (!entrada) {
+    return;
+  }
+
+  const input = porId(entrada.inputId);
+  const lista = porId(entrada.listaId);
+
+  lista.hidden = true;
+  lista.innerHTML = '';
+  input.setAttribute('aria-expanded', 'false');
+  input.removeAttribute('aria-activedescendant');
+  entrada.sugerencias = [];
+  entrada.indice = -1;
+}
+
+function actualizarSugerenciaActiva(clave) {
+  const entrada = buscadores[clave];
+
+  if (!entrada) {
+    return;
+  }
+
+  const input = porId(entrada.inputId);
+  const lista = porId(entrada.listaId);
+
+  lista.querySelectorAll('.buscador__opcion').forEach(function (opcion, indice) {
+    const activa = indice === entrada.indice;
+    opcion.classList.toggle('buscador__opcion--activa', activa);
+    opcion.setAttribute('aria-selected', activa ? 'true' : 'false');
+
+    if (activa) {
+      input.setAttribute('aria-activedescendant', opcion.id);
+      opcion.scrollIntoView({ block: 'nearest' });
+    }
+  });
+}
+
+function moverSugerencias(clave, paso) {
+  const entrada = buscadores[clave];
+
+  if (!entrada) {
+    return;
+  }
+
+  const lista = porId(entrada.listaId);
+
+  if (lista.hidden) {
+    abrirSugerencias(clave);
+  }
+
+  if (entrada.sugerencias.length === 0) {
+    return;
+  }
+
+  if (entrada.indice === -1) {
+    entrada.indice = paso > 0 ? 0 : entrada.sugerencias.length - 1;
+  } else {
+    entrada.indice = (entrada.indice + paso + entrada.sugerencias.length) % entrada.sugerencias.length;
+  }
+
+  actualizarSugerenciaActiva(clave);
+}
+
+function elegirSugerencia(clave, indice) {
+  const entrada = buscadores[clave];
+
+  if (!entrada) {
+    return;
+  }
+
+  const opcion = entrada.sugerencias[indice];
+
+  if (!opcion) {
+    return;
+  }
+
+  porId(entrada.inputId).value = entrada.etiqueta(opcion);
+  cerrarSugerencias(clave);
+
+  if (entrada.alElegir) {
+    entrada.alElegir(opcion);
+  }
+}
+
+function manejarTeclasBuscador(clave, evento) {
+  const entrada = buscadores[clave];
+
+  if (!entrada) {
+    return;
+  }
+
+  if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
+    evento.preventDefault();
+    moverSugerencias(clave, evento.key === 'ArrowDown' ? 1 : -1);
+  } else if (evento.key === 'Enter' && entrada.indice >= 0) {
+    evento.preventDefault();
+    elegirSugerencia(clave, entrada.indice);
+  } else if (evento.key === 'Escape') {
+    cerrarSugerencias(clave);
+  }
+}
+
+function manejarClicSugerencias(clave, evento) {
+  const opcion = evento.target.closest('li[data-indice]');
+
+  if (!opcion) {
+    return;
+  }
+
+  elegirSugerencia(clave, Number(opcion.dataset.indice));
+}
+
+function evitarPerderFoco(evento) {
+  if (evento.target.closest('li[data-indice]')) {
+    evento.preventDefault();
+  }
 }
 
 /* Ordena artículos por nombre. */
@@ -110,17 +300,6 @@ function textoDiasRetraso(dias) {
   return dias === 1 ? '1 día de retraso' : dias + ' días de retraso';
 }
 
-function estadoPrestamo(prestamo, hoy) {
-  const fechaHoy = hoy || hoyISO();
-  if (prestamo.fechaDevolucion) {
-    return 'devuelto';
-  }
-  if (prestamo.fechaPrevista < fechaHoy) {
-    return 'retrasado';
-  }
-  return 'en curso';
-}
-
 function estaPorVencer(prestamo, hoy) {
   if (prestamo.fechaDevolucion) {
     return false;
@@ -172,14 +351,6 @@ function crearArticulo(codigo, nombre, tipo) {
     tipo: tipo,
     estado: 'disponible'
   };
-}
-
-/* Opciones de artículo para un select. */
-function opcionesArticulo(articulos) {
-  return articulos.map(function (articulo) {
-    return '<option value="' + articulo.id + '">' +
-      escapar(articulo.codigo + ' · ' + articulo.nombre) + '</option>';
-  }).join('');
 }
 
 /* Deja la fecha de devolución entre hoy y dentro de 7 días. */
@@ -299,25 +470,75 @@ function guardarArticulo(evento) {
   mostrarMensaje(estabaEditando ? 'Artículo actualizado.' : 'Artículo añadido al catálogo.', 'exito');
 }
 
-function editarArticulo(id) {
+/* Modal de edición del artículo */
+
+let idModalEdicion = null;
+
+function abrirModalEdicion(id) {
   const articulo = buscarArticulo(id);
   if (!articulo) {
     return;
   }
 
-  idEnEdicion = id;
-  porId('titulo-formulario-articulo').textContent = 'Editar artículo';
-  porId('articulo-codigo').value = articulo.codigo;
-  porId('articulo-nombre').value = articulo.nombre;
-  porId('articulo-tipo').value = articulo.tipo;
-  porId('boton-guardar').textContent = 'Guardar cambios';
-  porId('boton-cancelar').hidden = false;
-  porId('ayuda-formulario').textContent = 'Editando «' + articulo.nombre + '».';
+  idModalEdicion = id;
+  porId('modal-edicion-nombre').value = articulo.nombre;
+  const selectTipo = porId('modal-edicion-tipo');
+  selectTipo.innerHTML = '';
 
-  mostrarPestana('catalogo');
-  porId('form-articulo').scrollIntoView({ behavior: 'smooth', block: 'center' });
-  porId('articulo-nombre').focus({ preventScroll: true });
-  porId('articulo-nombre').select();
+  const tipos = Array.from(porId('articulo-tipo').options)
+    .map(function (opcion) { return opcion.value; })
+    .filter(function (valor) { return valor !== ''; });
+
+  if (articulo.tipo && tipos.indexOf(articulo.tipo) === -1) {
+    tipos.push(articulo.tipo);
+  }
+
+  tipos.forEach(function (tipo) {
+    const option = document.createElement('option');
+    option.value = tipo;
+    option.textContent = tipo;
+    selectTipo.appendChild(option);
+  });
+  selectTipo.value = articulo.tipo;
+  porId('modal-edicion-error').hidden = true;
+  porId('modal-edicion-articulo').hidden = false;
+}
+
+function guardarModalEdicion() {
+  const nombre = porId('modal-edicion-nombre').value.trim();
+  const tipo = porId('modal-edicion-tipo').value;
+
+  if (esNombreVacio(nombre)) {
+    porId('modal-edicion-error').textContent = 'El nombre no puede quedar vacío.';
+    porId('modal-edicion-error').hidden = false;
+    return;
+  }
+
+  if (!tipo) {
+    porId('modal-edicion-error').textContent = 'Selecciona un tipo.';
+    porId('modal-edicion-error').hidden = false;
+    return;
+  }
+
+  const articulo = buscarArticulo(idModalEdicion);
+  if (!articulo) {
+    ocultarModalEdicion();
+    return;
+  }
+
+  articulo.nombre = nombre;
+  articulo.tipo = tipo;
+
+  ocultarModalEdicion();
+  guardarYRefrescar();
+}
+
+function cancelarModalEdicion() {
+  ocultarModalEdicion();
+}
+
+function ocultarModalEdicion() {
+  porId('modal-edicion-articulo').hidden = true;
 }
 
 function limpiarFormularioArticulo() {
@@ -334,27 +555,40 @@ function cancelarEdicion() {
   mostrarMensaje('Edición cancelada.', 'info');
 }
 
-function borrarArticulo(id) {
+/* Modal de confirmación de borrado */
+
+let idModalBorrado = null;
+
+function abrirModalBorrado(id) {
   const articulo = buscarArticulo(id);
   if (!articulo) {
     return;
   }
 
-  const tienePrestamoActivo = Boolean(prestamoActivoDe(id));
-  const tieneHistorial = prestamosDe(id).length > 0;
+  idModalBorrado = id;
+  const textoBorrado = porId('modal-borrado-texto');
+  textoBorrado.textContent = '';
+  textoBorrado.appendChild(document.createTextNode('Se va a eliminar el artículo '));
+  const negrita = document.createElement('strong');
+  negrita.textContent = etiquetaConfirmacion(articulo);
+  textoBorrado.appendChild(negrita);
+  textoBorrado.appendChild(document.createTextNode('.'));
+  textoBorrado.appendChild(document.createElement('br'));
+  textoBorrado.appendChild(document.createTextNode('¿Estás seguro?'));
+  porId('modal-borrado-aviso').textContent = 'Todos los préstamos de este artículo también se eliminarán.';
+  porId('modal-borrado-articulo').hidden = false;
+}
 
-  let pregunta = '¿Borrar «' + articulo.nombre + '» del catálogo?';
+function cancelarModalBorrado() {
+  porId('modal-borrado-articulo').hidden = true;
+}
 
-  if (tienePrestamoActivo) {
-    pregunta += ' Tiene un préstamo activo: también se borrará ese préstamo.';
-  } else if (tieneHistorial) {
-    pregunta += ' También se borrará su historial de préstamos.';
-  }
-
-  if (!confirm(pregunta)) {
+function confirmarBorrado() {
+  if (idModalBorrado === null) {
     return;
   }
 
+  const id = idModalBorrado;
   datos.articulos = datos.articulos.filter(function (otro) {
     return otro.id !== id;
   });
@@ -362,26 +596,52 @@ function borrarArticulo(id) {
     return prestamo.articuloId !== id;
   });
 
-  if (idEnEdicion === id) {
-    limpiarFormularioArticulo();
-  }
-
+  porId('modal-borrado-articulo').hidden = true;
+  idModalBorrado = null;
   guardarYRefrescar();
   mostrarMensaje('Artículo borrado del catálogo.', 'exito');
 }
 
 /* 3. Préstamos y devoluciones */
 
+/* Busca un artículo por su etiqueta visible, su código o su nombre exactos. */
+function buscarArticuloPorTexto(texto) {
+  const buscado = texto.trim().toLowerCase();
+  if (!buscado) {
+    return null;
+  }
+
+  const porEtiqueta = datos.articulos.find(function (articulo) {
+    return etiquetaArticulo(articulo).toLowerCase() === buscado;
+  });
+  if (porEtiqueta) {
+    return porEtiqueta;
+  }
+
+  const porCodigo = datos.articulos.find(function (articulo) {
+    return articulo.codigo.toLowerCase() === buscado;
+  });
+  if (porCodigo) {
+    return porCodigo;
+  }
+
+  const porNombre = datos.articulos.filter(function (articulo) {
+    return articulo.nombre.toLowerCase() === buscado;
+  });
+  return porNombre.length === 1 ? porNombre[0] : null;
+}
+
 function registrarPrestamo(evento) {
   evento.preventDefault();
 
-  const articuloId = porId('prestamo-articulo').value;
+  const textoArticulo = porId('prestamo-articulo').value;
   const persona = porId('prestamo-persona').value.trim();
   const fechaPrevista = porId('prestamo-fecha').value;
-  const articulo = buscarArticulo(articuloId);
+  const articulo = buscarArticuloPorTexto(textoArticulo);
 
   if (!articulo) {
-    mostrarMensaje('Selecciona un artículo disponible.', 'error');
+    mostrarMensaje('No se encontró ese artículo. Escribe el nombre o el código y elige una sugerencia.', 'error');
+    porId('prestamo-articulo').focus();
     return;
   }
 
@@ -409,7 +669,7 @@ function registrarPrestamo(evento) {
 
   datos.prestamos.push({
     id: generarId(),
-    articuloId: articuloId,
+    articuloId: articulo.id,
     persona: persona,
     fechaPrestamo: hoyISO(),
     fechaPrevista: fechaPrevista,
@@ -449,40 +709,6 @@ function devolverPrestamo(id) {
   mostrarMensaje('Devolución registrada. «' + nombre + '» vuelve a estar disponible.', 'exito');
 }
 
-function cargarEjemplos() {
-  const ejemplos = [
-    { codigo: 'LIB-001', nombre: 'Don Quijote de la Mancha', tipo: 'Libro' },
-    { codigo: 'REV-001', nombre: 'Muy Interesante (n.º 512)', tipo: 'Revista' },
-    { codigo: 'ORD-001', nombre: 'Portátil Lenovo aula 2', tipo: 'Ordenador' },
-    { codigo: 'JUE-001', nombre: 'Ajedrez magnético', tipo: 'Juego' }
-  ];
-
-  let añadidos = 0;
-  ejemplos.forEach(function (ejemplo) {
-    const existe = datos.articulos.some(function (a) {
-      return a.codigo.toLowerCase() === ejemplo.codigo.toLowerCase();
-    });
-    if (!existe) {
-      datos.articulos.push({
-        id: generarId(),
-        codigo: ejemplo.codigo,
-        nombre: ejemplo.nombre,
-        tipo: ejemplo.tipo,
-        estado: 'disponible'
-      });
-      añadidos += 1;
-    }
-  });
-
-  if (añadidos === 0) {
-    mostrarMensaje('Los artículos de ejemplo ya están en el catálogo.', 'exito');
-    return;
-  }
-
-  guardarYRefrescar();
-  mostrarMensaje('Se añadieron ' + añadidos + ' artículos de ejemplo al catálogo.', 'exito');
-}
-
 /* 4. Dibujo de pantallas */
 
 function renderizarTodo() {
@@ -497,8 +723,8 @@ function renderizarTodo() {
 
 function rellenarSelects() {
   rellenarFiltroTipos();
-  rellenarSelectPrestamo();
-  rellenarSelectHistorial();
+  rellenarBuscadorPrestamo();
+  rellenarFiltroHistorial();
 }
 
 function rellenarFiltroTipos() {
@@ -526,47 +752,38 @@ function rellenarFiltroTipos() {
   }
 }
 
-function rellenarSelectPrestamo() {
-  const select = porId('prestamo-articulo');
-  const seleccionado = select.value;
-  const disponibles = datos.articulos
+/* Artículos disponibles ordenados por nombre. */
+function articulosDisponibles() {
+  return datos.articulos
     .filter(function (articulo) {
       return articulo.estado === 'disponible';
     })
     .sort(porNombre);
-
-  let html;
-
-  if (disponibles.length === 0) {
-    html = '<option value="">No hay artículos disponibles</option>';
-  } else {
-    html = '<option value="">Selecciona un artículo</option>' + opcionesArticulo(disponibles);
-  }
-
-  select.innerHTML = html;
-
-  const sigueDisponible = disponibles.some(function (articulo) {
-    return articulo.id === seleccionado;
-  });
-  if (sigueDisponible) {
-    select.value = seleccionado;
-  }
 }
 
-function rellenarSelectHistorial() {
-  const select = porId('historial-articulo');
-  const seleccionado = select.value;
-  const articulos = datos.articulos.slice().sort(porNombre);
+/* Hasta 8 artículos cuya etiqueta contiene el texto buscado. */
+function filtrarArticulosDisponibles(texto) {
+  const buscado = texto.trim().toLowerCase();
 
-  select.innerHTML = '<option value="">Selecciona un artículo</option>' +
-    opcionesArticulo(articulos);
+  return articulosDisponibles().filter(function (articulo) {
+    return !buscado || etiquetaArticulo(articulo).toLowerCase().includes(buscado);
+  }).slice(0, 8);
+}
 
-  const sigueExistiendo = articulos.some(function (articulo) {
-    return articulo.id === seleccionado;
-  });
-  if (sigueExistiendo) {
-    select.value = seleccionado;
+function rellenarBuscadorPrestamo() {
+  const input = porId('prestamo-articulo');
+  const disponibles = articulosDisponibles();
+
+  input.disabled = disponibles.length === 0;
+  input.placeholder = disponibles.length === 0
+    ? 'No hay artículos disponibles'
+    : 'Nombre o código...';
+
+  if (disponibles.length === 0) {
+    input.value = '';
   }
+
+  cerrarSugerencias('prestamo');
 }
 
 /* 4.2. Inicio */
@@ -610,7 +827,9 @@ function renderizarInicio() {
   const retrasados = activos.filter(function (prestamo) {
     return prestamo.fechaPrevista < hoyISO();
   });
-  const porVencer = activos.filter(estaPorVencer);
+  const porVencer = activos.filter(function (prestamo) {
+    return estaPorVencer(prestamo, hoyISO());
+  });
 
   porId('dato-articulos').textContent = total;
   porId('dato-disponibles').textContent = disponibles;
@@ -746,53 +965,119 @@ function renderizarPrestamos() {
   } else if (disponibles === 0) {
     ayuda.textContent = 'Todos los artículos están prestados. Registra una devolución para poder prestar de nuevo.';
   } else {
-    ayuda.textContent = 'Solo aparecen los artículos disponibles.';
+    ayuda.textContent = 'Escribe el nombre o el código; solo aparecen los disponibles.';
   }
 }
 
 /* 4.5. Historial */
 
+function rellenarFiltroHistorial() {
+  const select = porId('historial-tipo');
+  const seleccionado = select.value;
+  const tipos = tiposConHistorial(datos.articulos, datos.prestamos);
+
+  let html = '<option value="">Todos los tipos</option>';
+  tipos.forEach(function (tipo) {
+    html += '<option value="' + escapar(tipo) + '">' + escapar(tipo) + '</option>';
+  });
+  select.innerHTML = html;
+
+  if (tipos.includes(seleccionado)) {
+    select.value = seleccionado;
+  }
+}
+
+function leerFiltrosHistorial() {
+  return {
+    tipo: porId('historial-tipo').value,
+    estado: porId('historial-estado').value,
+    articulo: porId('historial-articulo').value,
+    persona: porId('historial-persona').value
+  };
+}
+
+function actualizarBotonLimpiar(filtros) {
+  const boton = porId('boton-limpiar-historial');
+  boton.disabled = datos.prestamos.length === 0 || !hayFiltrosActivos(filtros);
+}
+
+function deshabilitarFiltrosHistorial(deshabilitar) {
+  ['historial-tipo', 'historial-estado', 'historial-articulo', 'historial-persona']
+    .forEach(function (id) {
+      porId(id).disabled = deshabilitar;
+    });
+}
+
+function textoResumenHistorial(cantidad, filtrado) {
+  const texto = cantidad === 1 ? '1 préstamo' : cantidad + ' préstamos';
+  return filtrado ? texto + ' · filtrado' : texto;
+}
+
 function renderizarHistorial() {
-  const id = porId('historial-articulo').value;
-  const articulo = buscarArticulo(id);
   const contenedor = porId('contenedor-historial');
   const vacio = porId('vacio-historial');
   const resumen = porId('historial-resumen');
   const cuerpo = porId('tabla-historial');
+  const hoy = hoyISO();
+  const hayHistorial = datos.prestamos.length > 0;
 
-  if (!articulo) {
+  if (!hayHistorial) {
+    porId('historial-tipo').value = '';
+    porId('historial-estado').value = '';
+    porId('historial-articulo').value = '';
+    porId('historial-persona').value = '';
+    cerrarSugerencias('historial-articulo');
+    cerrarSugerencias('historial-persona');
+    deshabilitarFiltrosHistorial(true);
+    actualizarBotonLimpiar({ tipo: '', estado: '', articulo: '', persona: '' });
+
     cuerpo.innerHTML = '';
     contenedor.hidden = true;
     vacio.hidden = false;
+    vacio.textContent = 'Todavía no hay préstamos registrados. Aparecerán aquí cuando registres el primero.';
     resumen.textContent = '';
-    vacio.textContent = datos.articulos.length === 0
-      ? 'El catálogo está vacío. Añade artículos para poder ver su historial.'
-      : 'Selecciona un artículo para ver sus préstamos.';
     return;
   }
 
-  const prestamos = prestamosDe(id).sort(function (a, b) {
-    return b.fechaPrestamo.localeCompare(a.fechaPrestamo);
-  });
+  deshabilitarFiltrosHistorial(false);
 
-  resumen.textContent = 'Historial de «' + articulo.nombre + '» (' + articulo.codigo + '): ' +
-    (prestamos.length === 1 ? '1 préstamo.' : prestamos.length + ' préstamos.');
+  const filtros = leerFiltrosHistorial();
+  const visibles = ordenarHistorial(
+    filtrarHistorial(datos.prestamos, datos.articulos, filtros, hoy),
+    datos.articulos
+  );
 
-  if (prestamos.length === 0) {
+  resumen.textContent = textoResumenHistorial(visibles.length, hayFiltrosActivos(filtros));
+  actualizarBotonLimpiar(filtros);
+
+  if (visibles.length === 0) {
     cuerpo.innerHTML = '';
     contenedor.hidden = true;
     vacio.hidden = false;
-    vacio.textContent = 'Este artículo todavía no tiene préstamos.';
+    vacio.textContent = 'No hay préstamos que coincidan con los filtros.';
     return;
   }
 
-  cuerpo.innerHTML = prestamos.map(function (prestamo) {
+  cuerpo.innerHTML = visibles.map(function (prestamo) {
+    const articulo = buscarArticulo(prestamo.articuloId);
+    const estado = estadoPrestamo(prestamo, hoy);
+    const celdaArticulo = articulo
+      ? '<span class="celda-articulo">' +
+          '<span class="codigo">' + escapar(articulo.codigo) + '</span>' +
+          '<span class="celda-articulo__nombre">' + escapar(articulo.nombre) + '</span>' +
+        '</span>'
+      : '<span class="celda-articulo">' +
+          '<span class="codigo">—</span>' +
+          '<span class="celda-articulo__nombre">Artículo borrado</span>' +
+        '</span>';
+
     return '<tr>' +
+      '<td data-label="Artículo">' + celdaArticulo + '</td>' +
       '<td data-label="Persona">' + escapar(prestamo.persona) + '</td>' +
       '<td data-label="Prestado el">' + formatearFecha(prestamo.fechaPrestamo) + '</td>' +
       '<td data-label="Devolución prevista">' + formatearFecha(prestamo.fechaPrevista) + '</td>' +
       '<td data-label="Devuelto el">' + formatearFecha(prestamo.fechaDevolucion) + '</td>' +
-      '<td data-label="Estado">' + etiquetaEstado(estadoPrestamo(prestamo, hoyISO())) + '</td>' +
+      '<td data-label="Estado">' + etiquetaEstado(estado) + '</td>' +
     '</tr>';
   }).join('');
 
@@ -800,9 +1085,22 @@ function renderizarHistorial() {
   vacio.hidden = true;
 }
 
+function limpiarFiltrosHistorial() {
+  porId('historial-tipo').value = '';
+  porId('historial-estado').value = '';
+  porId('historial-articulo').value = '';
+  porId('historial-persona').value = '';
+  cerrarSugerencias('historial-articulo');
+  cerrarSugerencias('historial-persona');
+  renderizarHistorial();
+}
+
 /* 4.6. Pestañas */
 
 function mostrarPestana(nombre) {
+  const panelAnterior = document.querySelector('.panel--activo');
+  const pestanaAnterior = panelAnterior ? panelAnterior.id.replace('panel-', '') : null;
+
   document.querySelectorAll('.nav-item').forEach(function (item) {
     const activa = item.dataset.pestana === nombre;
     item.classList.toggle('nav-item--activa', activa);
@@ -817,6 +1115,10 @@ function mostrarPestana(nombre) {
   document.querySelectorAll('.panel').forEach(function (panel) {
     panel.classList.toggle('panel--activo', panel.id === 'panel-' + nombre);
   });
+
+  if (nombre === 'historial' && pestanaAnterior !== 'historial') {
+    limpiarFiltrosHistorial();
+  }
 }
 
 /* 5. Eventos */
@@ -831,13 +1133,31 @@ function manejarAccionCatalogo(evento) {
   const accion = boton.dataset.accion;
 
   if (accion === 'editar') {
-    editarArticulo(id);
+    abrirModalEdicion(id);
   } else if (accion === 'borrar') {
-    borrarArticulo(id);
+    abrirModalBorrado(id);
   } else if (accion === 'historial') {
-    porId('historial-articulo').value = id;
+    const articulo = buscarArticulo(id);
     mostrarPestana('historial');
-    renderizarHistorial();
+
+    porId('historial-tipo').value = '';
+    porId('historial-estado').value = '';
+    porId('historial-articulo').value = '';
+    porId('historial-persona').value = '';
+
+    cerrarSugerencias('historial-articulo');
+    cerrarSugerencias('historial-persona');
+
+    const tieneHistorial = idsConHistorial(datos.prestamos).has(id);
+
+    if (articulo && tieneHistorial) {
+      porId('historial-articulo').value = etiquetaArticulo(articulo);
+      renderizarHistorial();
+    } else {
+      porId('vacio-historial').hidden = false;
+      porId('vacio-historial').textContent = 'Este artículo no tiene registros en el historial';
+      porId('contenedor-historial').hidden = true;
+    }
   }
 }
 
@@ -863,13 +1183,12 @@ function conectarEventos() {
     });
   }
 
-  const botonEjemplos = porId('boton-ejemplos');
-  if (botonEjemplos) {
-    botonEjemplos.addEventListener('click', cargarEjemplos);
-  }
-
   porId('form-articulo').addEventListener('submit', guardarArticulo);
   porId('boton-cancelar').addEventListener('click', cancelarEdicion);
+  porId('modal-edicion-cancelar').addEventListener('click', cancelarModalEdicion);
+  porId('modal-edicion-guardar').addEventListener('click', guardarModalEdicion);
+  porId('modal-borrado-cancelar').addEventListener('click', cancelarModalBorrado);
+  porId('modal-borrado-borrar').addEventListener('click', confirmarBorrado);
   porId('buscar').addEventListener('input', renderizarCatalogo);
   porId('filtro-tipo').addEventListener('change', renderizarCatalogo);
   porId('tabla-catalogo').addEventListener('click', manejarAccionCatalogo);
@@ -877,7 +1196,55 @@ function conectarEventos() {
   porId('form-prestamo').addEventListener('submit', registrarPrestamo);
   porId('tabla-prestamos').addEventListener('click', manejarAccionPrestamos);
 
-  porId('historial-articulo').addEventListener('change', renderizarHistorial);
+  registrarBuscador({
+    clave: 'prestamo',
+    inputId: 'prestamo-articulo',
+    listaId: 'sugerencias-prestamo',
+    mensajeVacio: 'No hay artículos que coincidan.',
+    obtenerOpciones: filtrarArticulosDisponibles,
+    etiqueta: etiquetaArticulo
+  });
+
+  registrarBuscador({
+    clave: 'historial-articulo',
+    inputId: 'historial-articulo',
+    listaId: 'sugerencias-historial-articulo',
+    mensajeVacio: 'No hay artículos que coincidan.',
+    obtenerOpciones: function (texto) {
+      return sugerenciasArticulosHistorial(
+        datos.articulos,
+        datos.prestamos,
+        texto,
+        LIMITE_SUGERENCIAS_HISTORIAL
+      );
+    },
+    etiqueta: etiquetaArticulo,
+    alEscribir: renderizarHistorial,
+    alElegir: renderizarHistorial
+  });
+
+  registrarBuscador({
+    clave: 'historial-persona',
+    inputId: 'historial-persona',
+    listaId: 'sugerencias-historial-persona',
+    mensajeVacio: 'No hay personas que coincidan.',
+    obtenerOpciones: function (texto) {
+      return sugerenciasPersonasHistorial(
+        datos.prestamos,
+        texto,
+        LIMITE_SUGERENCIAS_HISTORIAL
+      );
+    },
+    etiqueta: function (persona) {
+      return persona;
+    },
+    alEscribir: renderizarHistorial,
+    alElegir: renderizarHistorial
+  });
+
+  porId('historial-tipo').addEventListener('change', renderizarHistorial);
+  porId('historial-estado').addEventListener('change', renderizarHistorial);
+  porId('boton-limpiar-historial').addEventListener('click', limpiarFiltrosHistorial);
 
   porId('boton-tema').addEventListener('click', alternarTema);
 }

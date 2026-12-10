@@ -460,6 +460,63 @@ button, input, select { font: inherit; color: inherit; }
 
 .campo input::placeholder { color: var(--texto-suave); opacity: .7; }
 
+.campo input:disabled,
+.campo select:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+  background: var(--fondo-sutil);
+}
+
+.boton:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+.boton--secundario:disabled:hover {
+  border-color: var(--borde);
+  color: var(--texto);
+}
+
+.buscador { position: relative; }
+
+.buscador__lista {
+  position: absolute;
+  top: calc(100% + .35rem);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  max-height: 15rem;
+  margin: 0;
+  padding: .3rem;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--fondo-campo);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-input);
+  box-shadow: var(--sombra);
+}
+
+.buscador__lista[hidden] { display: none; }
+
+.buscador__opcion {
+  padding: .55rem .75rem;
+  border-radius: 8px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.buscador__opcion:hover,
+.buscador__opcion--activa { background: var(--principal-suave); }
+
+.buscador__vacio {
+  padding: .55rem .75rem;
+  text-align: center;
+  font-size: .85rem;
+  color: var(--texto-suave);
+}
+
 .formulario__acciones { display: flex; gap: .5rem; flex-wrap: wrap; }
 
 .ayuda { margin: 0; font-size: .8rem; color: var(--texto-suave); }
@@ -472,6 +529,32 @@ button, input, select { font: inherit; color: inherit; }
 }
 
 .contador { margin: 0 0 .6rem; font-size: .85rem; color: var(--texto-suave); }
+
+/* ===== Filtros del Historial ===== */
+.filtros-historial {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .75rem;
+  align-items: end;
+}
+
+.filtros-historial .campo { min-width: 0; }
+
+.filtros-historial__acciones {
+  display: flex;
+  justify-content: flex-end;
+  margin: .75rem 0 1rem;
+}
+
+.celda-articulo {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.celda-articulo__nombre { overflow-wrap: anywhere; }
 
 /* ===== Tables ===== */
 .tabla-contenedor { overflow-x: auto; }
@@ -652,6 +735,7 @@ button, input, select { font: inherit; color: inherit; }
 @media (max-width: 860px) {
   .disposicion { grid-template-columns: 1fr; }
   .rejilla-datos { grid-template-columns: repeat(2, 1fr); }
+  .filtros-historial { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 640px) {
@@ -687,6 +771,8 @@ button, input, select { font: inherit; color: inherit; }
   .boton--principal { padding: .5rem .85rem; font-size: .85rem; }
   .barra-herramientas { grid-template-columns: 1fr; }
   .rejilla-datos { grid-template-columns: 1fr; }
+  .filtros-historial { grid-template-columns: 1fr; }
+  .filtros-historial__acciones .boton { width: 100%; justify-content: center; }
 
   /* Tablas como tarjetas */
   .tabla-contenedor { overflow: visible; }
@@ -729,6 +815,61 @@ button, input, select { font: inherit; color: inherit; }
   .dato__numero { font-size: 1.7rem; }
   .dato { padding: 1rem; gap: .75rem; }
   .tarjeta { padding: 1rem; }
+}
+
+/* ===== Modales de edición y confirmación de borrado ===== */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, .45);
+}
+
+.modal[hidden] { display: none; }
+
+.modal__contenido {
+  width: 100%;
+  max-width: 460px;
+  background: var(--superficie);
+  color: var(--texto);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra-mensaje);
+  padding: 1.5rem;
+}
+
+.modal__cabecera { margin-bottom: .75rem; }
+
+.modal__cabecera h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.modal__cuerpo { display: grid; gap: .75rem; }
+
+.modal__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: .5rem;
+  margin-top: .75rem;
+}
+
+.modal__error,
+.modal__aviso {
+  margin: 0;
+  font-size: .85rem;
+}
+
+.modal__error {
+  color: var(--peligro);
+}
+
+.modal__aviso {
+  color: var(--texto-suave);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -2,28 +2,34 @@
 Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo que ya no aporte.
 
 ## Estado actual
-- v1 completa y probada: 4 pestañas (Inicio, Catálogo, Préstamos, Historial).
+- Aplicación completa y probada: 4 pestañas (Inicio, Catálogo, Préstamos, Historial).
 - Catálogo con alta, edición y borrado; búsqueda por nombre o código y filtro por tipo.
-- Préstamos con fecha prevista, devolución desde la tabla e historial por artículo.
-- Inicio muestra totales, los préstamos retrasados y los que vencen pronto (hoy o en los próximos 3 días), con texto «hoy», «mañana» o «en N días».
-- La tabla de préstamos activos etiqueta «Vence pronto» los préstamos que cumplen esa condición; los retrasados siguen con «Retrasado» y no se mezclan.
-- Archivos: `index.html`, `css/styles.css`, `js/storage.js` y `js/app.js`. Datos en `localStorage` con la clave `biblioteca-prestamos`. Se eliminó `prueba-vencen.html` (copia de prueba con anti-caché); la única entrada es `index.html`.
-- Tema claro/oscuro con botón en la cabecera; la preferencia se guarda aparte, en `biblioteca-tema`.
-- Revisado en navegador y en vista móvil (390 px), sin errores de consola.
-- Código refactorizado el 22/11/2026 (comentarios cortos y duplicados eliminados) sin cambiar el comportamiento.
+- Acciones de artículo en el Catálogo: edición por modal (código de solo lectura), borrado con modal de confirmación (elimina también los préstamos) y acción «Historial» desde el Catálogo (buscador con la etiqueta completa «código · nombre»; mensaje «Este artículo no tiene registros en el historial» si el artículo no tiene registros).
+- Préstamos con fecha prevista, buscador de artículo con sugerencias y devolución desde la tabla.
+- Historial con todos los préstamos y cuatro filtros combinables: tipo, estado, artículo y persona (buscadores con sugerencias propios). «Limpiar filtros» se deshabilita sin filtros y los filtros se reinician al cambiar de pestaña o recargar.
+- Inicio muestra totales, retrasados y los que vencen pronto (hoy o próximos 3 días), con «hoy», «mañana» o «en N días».
+- Archivos: `index.html`, `css/styles.css`, `js/storage.js`, `js/logica.js`, `js/app.js`, `tests/` y `specs/`. Datos en `localStorage`, clave `biblioteca-prestamos`; preferencia de tema en `biblioteca-tema`.
+- Revisado en navegador y en vista móvil (390 px), sin errores de consola. Batería automática: `node --test` (35 pruebas).
+- Código refactorizado el 22/11/2026; especificación 001 (filtros del Historial) cerrada en v1.1. Especificación 002 (acciones de artículo) implementada el 10/12/2026.
 
 ## Decisiones (y por qué)
-- Sin backend ni dependencias: basta con abrir `index.html` con doble clic.
-- Scripts clásicos, sin `type="module"`: algunos navegadores bloquean los módulos al abrir archivos desde el disco.
+- Constitución en `docs/constitution.md`: 6 principios innegociables sobre tecnología mínima, especificación, separación lógica/interfaz, pruebas sin dependencias, datos y español.
+- Sin servidor ni dependencias: basta con abrir `index.html` con doble clic.
+- JavaScript clásico, sin `type="module"`: algunos navegadores bloquean los módulos al abrir archivos desde el disco.
 - El estado del artículo se sincroniza con los préstamos activos (`sincronizarEstados`), no se edita a mano: así catálogo e historial no se desincronizan.
-- Borrar un artículo borra también sus préstamos; se avisa con `confirm()` antes de hacerlo.
+- Borrar un artículo borra también sus préstamos; se pide confirmación en un modal con el texto «Se va a eliminar el artículo "código - nombre". ¿Estás seguro?».
 - Inicio es la cuarta pestaña para no duplicar el listado del catálogo.
 - En móvil, las filas de la tabla se convierten en tarjetas con CSS (`data-label` en cada celda).
 - Fechas guardadas como `AAAA-MM-DD` (las mismas de `input type="date"`).
 - El tema se aplica con `data-tema` en `<html>` y variables CSS. `storage.js` va en `<head>` para evitar el destello del tema claro, y la preferencia usa una clave distinta de los datos.
 - «Vence pronto» se calcula con `diasEntre(hoyISO(), fechaPrevista)` entre 0 y 3, excluyendo devueltos y fechas pasadas: así no solapa con retrasados y desaparece al devolver.
-- Un único mapa `ESTADOS` sustituye los dos mapas paralelos; los helpers de préstamos, selects y avisos quitan código repetido sin cambiar el HTML generado.
-- La regla del anti-caché (`?v=3` en `index.html`) está en `AGENTS.md`: hay que subir la versión al editar CSS o JS.
+- Un único mapa `ESTADOS` sustituye los dos mapas paralelos; las funciones auxiliares de préstamos, menús desplegables y avisos quitan código repetido sin cambiar el HTML generado.
+- El artículo del préstamo se elige con una lista de sugerencias propia, no con un select ni un `datalist`: se filtra al escribir, se navega con flechas y Enter, y acepta etiqueta completa, código o nombre único; si el nombre se repite, pide el código.
+- `renderizarInicio` fija `hoy` al filtrar los avisos: pasar `estaPorVencer` directo a `filter` le enviaba el índice y fallaba con 2 o más préstamos activos.
+- La lógica del Historial vive en `js/logica.js` como funciones puras (normalizar, filtrar, ordenar, sugerencias) y se prueba con `node --test`; `app.js` solo pinta y conecta eventos.
+- La normalización ignora mayúsculas, tildes de vocales y espacios sobrantes, pero conserva la `ñ` como letra distinta. «En curso» incluye los préstamos que vencen hoy.
+- Los préstamos de artículos borrados siguen visibles como «Artículo borrado» y no se pueden filtrar por tipo ni por artículo.
+- La regla del anti-caché (`?v=8` en `index.html`) está en `AGENTS.md`: hay que subir la versión al editar CSS o JS.
 
 ## Aprendizajes y errores a evitar
 - Mostrar el mensaje de éxito **después** de limpiar el formulario; si se hace antes, `reset()` deja el mensaje vacío.
@@ -34,11 +40,9 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 - No forzar `width: 1%` en la columna de acciones: los botones se apilan; dejar el ancho natural.
 - Con la ventana del navegador oculta, `getComputedStyle` dentro de un iframe puede devolver colores antiguos; comprobar el contraste con los valores del CSS o tras una recarga visible.
 
-## Verificación del aviso
-- Comprobado en navegador con datos de prueba: hoy, mañana y 3 días aparecen en «Vencen pronto» con «hoy», «mañana» y «en 3 días»; 4 días queda como «En curso»; el retrasado solo figura en retrasados.
-- Al devolver un artículo desaparece del aviso y se guarda `fechaDevolucion`. Sin errores de consola; en 390 px no hay desbordamiento horizontal y la lista envuelve líneas.
-- Alta de un préstamo para mañana hecha desde el formulario de `index.html`: aparece en «Vencen pronto» y con la etiqueta «Vence pronto» sin recargar.
-- Tras el refactor se repitieron esas comprobaciones y además alta, edición, borrado, devolución, historial, búsqueda, filtro, ejemplos, tema y fecha inicial del formulario: todo igual, sin errores de consola.
-- En 390 px sigue sin haber desbordamiento; los textos compartidos calculan 13,12 px y el mismo color, y la cabecera mantiene `flex-wrap: nowrap`.
+## Verificación
+- En navegador: los cuatro filtros del Historial filtran solos y combinados; el resumen indica «filtrado»; «Limpiar filtros» restaura todo y se deshabilita; al cambiar de pestaña los filtros se reinician; el acceso «Historial» del Catálogo lleva a la pestaña con el buscador de artículo con la etiqueta completa del artículo y el mensaje «Este artículo no tiene registros en el historial» si el artículo no tiene registros.
+- Función pura cubierta con `node --test`: 35 pruebas en verde (normalización, estados, opciones, sugerencias, filtrado combinado, orden y utilidades de los modales de artículo).
+- En 390 px no hay desbordamiento; la tabla del Historial se ve como tarjetas. Sin errores de consola.
 - Los datos de prueba se borraron al terminar; `localStorage` quedó con listas vacías. Si el usuario sigue sin verlo, recargar con Ctrl+F5 para descartar caché antigua.
 

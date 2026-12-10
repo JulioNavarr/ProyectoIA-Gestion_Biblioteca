@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Gestor de préstamos de material de la biblioteca del instituto.">
   <title>Biblioteca | Gestor de préstamos</title>
-  <link rel="stylesheet" href="css/styles.css?v=3">
-  <script src="js/storage.js?v=3"></script>
+  <link rel="stylesheet" href="css/styles.css?v=8">
+  <script src="js/storage.js?v=8"></script>
   <script>
     document.documentElement.dataset.tema = cargarTema();
   </script>
@@ -173,10 +173,6 @@
               </div>
             </div>
 
-            <div class="acciones">
-              <button type="button" class="boton boton--secundario boton--pequeno" id="boton-ejemplos">Cargar ejemplos</button>
-            </div>
-
             <p class="contador" id="contador-catalogo">Sin artículos en el catálogo</p>
 
             <div class="tabla-contenedor" id="contenedor-catalogo" hidden>
@@ -212,9 +208,10 @@
 
             <div class="campo">
               <label for="prestamo-articulo">Artículo</label>
-              <select id="prestamo-articulo" required>
-                <option value="">Selecciona un artículo</option>
-              </select>
+              <div class="buscador">
+                <input type="search" id="prestamo-articulo" placeholder="Nombre o código..." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugerencias-prestamo" aria-haspopup="listbox" required>
+                <ul id="sugerencias-prestamo" class="buscador__lista" role="listbox" aria-label="Artículos disponibles" hidden></ul>
+              </div>
             </div>
 
             <div class="campo">
@@ -231,7 +228,7 @@
               <button type="submit" class="boton boton--principal">Registrar préstamo</button>
             </div>
 
-            <p class="ayuda" id="ayuda-prestamo">Solo aparecen los artículos disponibles.</p>
+            <p class="ayuda" id="ayuda-prestamo">Escribe el nombre o el código; solo aparecen los disponibles.</p>
           </form>
 
           <div class="tarjeta">
@@ -265,15 +262,47 @@
       <section id="panel-historial" class="panel" aria-labelledby="titulo-historial">
         <div class="panel__cabecera">
           <h2 id="titulo-historial">Historial</h2>
-          <p>Consulta todos los préstamos que ha tenido un artículo.</p>
+          <p>Consulta todos los préstamos y acótalos por tipo, estado, artículo o persona.</p>
         </div>
 
         <div class="tarjeta">
-          <div class="campo campo--mediano">
-            <label for="historial-articulo">Artículo</label>
-            <select id="historial-articulo">
-              <option value="">Selecciona un artículo</option>
-            </select>
+          <div class="filtros-historial">
+            <div class="campo">
+              <label for="historial-tipo">Tipo</label>
+              <select id="historial-tipo">
+                <option value="">Todos los tipos</option>
+              </select>
+            </div>
+
+            <div class="campo">
+              <label for="historial-estado">Estado</label>
+              <select id="historial-estado">
+                <option value="">Todos los estados</option>
+                <option value="en curso">En curso</option>
+                <option value="retrasado">Retrasado</option>
+                <option value="devuelto">Devuelto</option>
+              </select>
+            </div>
+
+            <div class="campo">
+              <label for="historial-articulo">Artículo</label>
+              <div class="buscador">
+                <input type="search" id="historial-articulo" placeholder="Código o nombre..." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugerencias-historial-articulo" aria-haspopup="listbox">
+                <ul id="sugerencias-historial-articulo" class="buscador__lista" role="listbox" aria-label="Artículos con historial" hidden></ul>
+              </div>
+            </div>
+
+            <div class="campo">
+              <label for="historial-persona">Persona</label>
+              <div class="buscador">
+                <input type="search" id="historial-persona" placeholder="Nombre..." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugerencias-historial-persona" aria-haspopup="listbox">
+                <ul id="sugerencias-historial-persona" class="buscador__lista" role="listbox" aria-label="Personas con historial" hidden></ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="filtros-historial__acciones">
+            <button type="button" class="boton boton--secundario" id="boton-limpiar-historial" disabled>Limpiar filtros</button>
           </div>
 
           <p class="contador" id="historial-resumen"></p>
@@ -282,6 +311,7 @@
             <table class="tabla">
               <thead>
                 <tr>
+                  <th scope="col">Artículo</th>
                   <th scope="col">Persona</th>
                   <th scope="col">Prestado el</th>
                   <th scope="col">Devolución prevista</th>
@@ -293,7 +323,7 @@
             </table>
           </div>
 
-          <p id="vacio-historial" class="vacio">Selecciona un artículo para ver sus préstamos.</p>
+          <p id="vacio-historial" class="vacio">Todavía no hay préstamos registrados. Aparecerán aquí cuando registres el primero.</p>
         </div>
       </section>
     </main>
@@ -328,9 +358,49 @@
     <p class="aviso-noscript">Esta aplicación necesita JavaScript para funcionar.</p>
   </noscript>
 
+  <div id="modal-edicion-articulo" class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-edicion" hidden>
+    <div class="modal__contenido">
+      <div class="modal__cabecera">
+        <h2 id="titulo-modal-edicion">Editar artículo</h2>
+      </div>
+      <div class="modal__cuerpo">
+        <div class="campo">
+          <label for="modal-edicion-nombre">Nombre</label>
+          <input type="text" id="modal-edicion-nombre" value="">
+        </div>
+        <div class="campo">
+          <label for="modal-edicion-tipo">Tipo</label>
+          <select id="modal-edicion-tipo"></select>
+        </div>
+        <p class="modal__error" id="modal-edicion-error" hidden></p>
+      </div>
+      <div class="modal__acciones">
+        <button type="button" class="boton boton--secundario" id="modal-edicion-cancelar">Cancelar</button>
+        <button type="button" class="boton" id="modal-edicion-guardar">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-borrado-articulo" class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-borrado" hidden>
+    <div class="modal__contenido">
+      <div class="modal__cabecera">
+        <h2 id="titulo-modal-borrado">Confirmar borrado</h2>
+      </div>
+      <div class="modal__cuerpo">
+        <p id="modal-borrado-texto"></p>
+        <p id="modal-borrado-aviso" class="modal__aviso"></p>
+      </div>
+      <div class="modal__acciones">
+        <button type="button" class="boton boton--secundario" id="modal-borrado-cancelar">Cancelar</button>
+        <button type="button" class="boton boton--peligro" id="modal-borrado-borrar">Borrar</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     document.documentElement.dataset.tema = cargarTema();
   </script>
-  <script src="js/app.js?v=3"></script>
+  <script src="js/logica.js?v=8"></script>
+  <script src="js/app.js?v=8"></script>
 </body>
 </html>

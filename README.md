@@ -20,7 +20,7 @@ tests/              Pruebas automáticas de la lógica (`node --test`)
 docs/               Memoria y constitución del proyecto
 ```
 
-No se usan módulos de JavaScript (`type="module"`) porque algunos navegadores los bloquean cuando la página se abre directamente desde el disco. CSS y JS se cargan con `?v=8`; si se editan, hay que subir esa versión para evitar que el navegador use copias antiguas.
+No se usan módulos de JavaScript (`type="module"`) porque algunos navegadores los bloquean cuando la página se abre directamente desde el disco. CSS y JS se cargan con `?v=10`; si se editan, hay que subir esa versión para evitar que el navegador use copias antiguas.
 
 La lógica pura de `js/logica.js` se puede probar sin navegador con `node --test` (requiere Node 18 o superior).
 

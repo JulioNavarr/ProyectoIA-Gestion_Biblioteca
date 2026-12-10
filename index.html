@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Gestor de préstamos de material de la biblioteca del instituto.">
   <title>Biblioteca | Gestor de préstamos</title>
-  <link rel="stylesheet" href="css/styles.css?v=8">
-  <script src="js/storage.js?v=8"></script>
+  <link rel="stylesheet" href="css/styles.css?v=10">
+  <script src="js/storage.js?v=10"></script>
   <script>
     document.documentElement.dataset.tema = cargarTema();
   </script>
@@ -100,20 +100,22 @@
           </article>
         </div>
 
-        <div class="tarjeta">
-          <div class="tarjeta__cabecera">
-            <h3>Préstamos retrasados</h3>
-            <button type="button" class="boton boton--secundario boton--pequeno" id="boton-ver-prestamos">Ver préstamos</button>
+        <div class="panel-avisos">
+          <div class="tarjeta">
+            <div class="tarjeta__cabecera">
+              <h3>Préstamos retrasados</h3>
+              <button type="button" class="boton boton--secundario boton--pequeno" id="boton-ver-prestamos">Ver préstamos</button>
+            </div>
+            <ul id="lista-retrasos" class="lista-avisos"></ul>
           </div>
-          <ul id="lista-retrasos" class="lista-avisos"></ul>
-        </div>
 
-        <div class="tarjeta tarjeta--separada">
-          <div class="tarjeta__cabecera">
-            <h3>Vencen pronto</h3>
-            <button type="button" class="boton boton--secundario boton--pequeno" id="boton-ver-prestamos-vencen">Ver préstamos</button>
+          <div class="tarjeta">
+            <div class="tarjeta__cabecera">
+              <h3>Vencen pronto</h3>
+              <button type="button" class="boton boton--secundario boton--pequeno" id="boton-ver-prestamos-vencen">Ver préstamos</button>
+            </div>
+            <ul id="lista-vencen" class="lista-avisos"></ul>
           </div>
-          <ul id="lista-vencen" class="lista-avisos"></ul>
         </div>
       </section>
 
@@ -400,7 +402,7 @@
   <script>
     document.documentElement.dataset.tema = cargarTema();
   </script>
-  <script src="js/logica.js?v=8"></script>
-  <script src="js/app.js?v=8"></script>
+  <script src="js/logica.js?v=10"></script>
+  <script src="js/app.js?v=10"></script>
 </body>
 </html>

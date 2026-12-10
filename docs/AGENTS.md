@@ -18,7 +18,7 @@
 
 ## Mantenimiento
 - Si se añaden archivos fuente o herramientas, actualizar este archivo con los comandos, puntos de entrada y estructura no evidente ya verificados. Eliminar las afirmaciones obsoletas.
-- `index.html` carga CSS y JS con `?v=8`. Subir ese número después de editar esos archivos para que el navegador no reutilice copias en caché.
+- `index.html` carga CSS y JS con `?v=10`. Subir ese número después de editar esos archivos para que el navegador no reutilice copias en caché.
 
 ## Idioma
 - Todo el contenido de los archivos `.md` y cualquier texto nuevo (documentación, comentarios, mensajes) debe estar en español. No se traducen nombres de archivo, comandos, APIs ni términos propios del código.
@@ -64,7 +64,7 @@ Cuando el usuario escriba exactamente "refactoriza" (o "refactoriza todo"), real
    - Ejecuta las comprobaciones disponibles: `node --test` y `node --check js/storage.js`, `node --check js/logica.js` y `node --check js/app.js`.
    - Si no hay errores de sintaxis, confirma que el proyecto sigue funcionando correctamente.
    - Recuerda al usuario que debe probar manualmente en el navegador (abrir `index.html`) las funcionalidades principales: catálogo, préstamos y devoluciones.
-   - Si tocaste CSS o JS, avisa que debe subir el `?v=` (actualmente `?v=8`) en `index.html`.
+   - Si tocaste CSS o JS, avisa que debe subir el `?v=` (actualmente `?v=10`) en `index.html`.
 
 ## Reglas
 - Lee `docs/constitution.md` y la spec activa (`specs/NNN-*/`) antes de tocar código.

@@ -10,7 +10,7 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 - Inicio muestra totales, retrasados y los que vencen pronto (hoy o próximos 3 días), con «hoy», «mañana» o «en N días».
 - Archivos: `index.html`, `css/styles.css`, `js/storage.js`, `js/logica.js`, `js/app.js`, `tests/` y `specs/`. Datos en `localStorage`, clave `biblioteca-prestamos`; preferencia de tema en `biblioteca-tema`.
 - Revisado en navegador y en vista móvil (390 px), sin errores de consola. Batería automática: `node --test` (35 pruebas).
-- Código refactorizado el 22/11/2026; especificación 001 (filtros del Historial) cerrada en v1.1. Especificación 002 (acciones de artículo) implementada el 10/12/2026.
+- Código refactorizado el 22/11/2026; especificación 001 (filtros del Historial) cerrada en v1.1. Especificación 002 (acciones de artículo) implementada el 10/12/2026. Mejora de diseño completada el 10/12/2026 (`?v=10`): identidad de «ficha de biblioteca» (papel, tinta verde y latón) revisada y pulida en el navegador.
 
 ## Decisiones (y por qué)
 - Constitución en `docs/constitution.md`: 6 principios innegociables sobre tecnología mínima, especificación, separación lógica/interfaz, pruebas sin dependencias, datos y español.
@@ -29,7 +29,8 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 - La lógica del Historial vive en `js/logica.js` como funciones puras (normalizar, filtrar, ordenar, sugerencias) y se prueba con `node --test`; `app.js` solo pinta y conecta eventos.
 - La normalización ignora mayúsculas, tildes de vocales y espacios sobrantes, pero conserva la `ñ` como letra distinta. «En curso» incluye los préstamos que vencen hoy.
 - Los préstamos de artículos borrados siguen visibles como «Artículo borrado» y no se pueden filtrar por tipo ni por artículo.
-- La regla del anti-caché (`?v=8` en `index.html`) está en `AGENTS.md`: hay que subir la versión al editar CSS o JS.
+- La regla del anti-caché (`?v=10` en `index.html`) está en `AGENTS.md`: hay que subir la versión al editar CSS o JS.
+- La cabecera es fija solo en escritorio (≥641 px) y el lateral se pega justo debajo de ella; en móvil la cabecera ocupa dos filas y no debe fijarse. La tabla de Préstamos cabe junto al formulario (columna de 300 px) con las fechas enteras y el formulario se apila por debajo de 1150 px; el aviso flotante en móvil queda sobre la navegación inferior respetando `env(safe-area-inset-bottom)`.
 
 ## Aprendizajes y errores a evitar
 - Mostrar el mensaje de éxito **después** de limpiar el formulario; si se hace antes, `reset()` deja el mensaje vacío.
@@ -42,7 +43,7 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 
 ## Verificación
 - En navegador: los cuatro filtros del Historial filtran solos y combinados; el resumen indica «filtrado»; «Limpiar filtros» restaura todo y se deshabilita; al cambiar de pestaña los filtros se reinician; el acceso «Historial» del Catálogo lleva a la pestaña con el buscador de artículo con la etiqueta completa del artículo y el mensaje «Este artículo no tiene registros en el historial» si el artículo no tiene registros.
-- Función pura cubierta con `node --test`: 35 pruebas en verde (normalización, estados, opciones, sugerencias, filtrado combinado, orden y utilidades de los modales de artículo).
+- Función pura cubierta con `node --test`: 35 pruebas en verde (normalización, estados, opciones, sugerencias, filtrado combinado, orden y utilidades de los modales de artículo). En navegador a 1296 px: la tabla de Préstamos tiene `scrollWidth` = `clientWidth` con las fechas enteras, al hacer scroll la cabecera fija deja el lateral en 78 px y el flujo alta → préstamo → devolución se probó sin errores de consola (los datos de prueba se borraron al terminar).
 - En 390 px no hay desbordamiento; la tabla del Historial se ve como tarjetas. Sin errores de consola.
 - Los datos de prueba se borraron al terminar; `localStorage` quedó con listas vacías. Si el usuario sigue sin verlo, recargar con Ctrl+F5 para descartar caché antigua.
 

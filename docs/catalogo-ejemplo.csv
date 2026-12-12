@@ -1,0 +1,51 @@
+﻿Código;Nombre;Tipo
+LIB-001;Don Quijote de la Mancha;Libro
+LIB-002;Cien años de soledad;Libro
+LIB-003;El principito;Libro
+LIB-004;La sombra del viento;Libro
+LIB-005;Historia de una escalera;Libro
+LIB-006;La casa de los espíritus;Libro
+LIB-007;El camino;Libro
+LIB-008;Nada;Libro
+LIB-009;Los santos inocentes;Libro
+LIB-010;Crónica de una muerte anunciada;Libro
+LIB-011;El amor en los tiempos del cólera;Libro
+LIB-012;Rayuela;Libro
+LIB-013;Ficciones;Libro
+LIB-014;La ciudad y los perros;Libro
+LIB-015;Pedro Páramo;Libro
+LIB-016;Como agua para chocolate;Libro
+LIB-017;La casa de Bernarda Alba;Libro
+LIB-018;"El Quijote; edición ilustrada";Libro
+REV-001;National Geographic España;Revista
+REV-002;Muy Interesante;Revista
+REV-003;Investigación y Ciencia;Revista
+REV-004;Historia National Geographic;Revista
+REV-005;Quo;Revista
+REV-006;Computer Hoy;Revista
+REV-007;Fotogramas;Revista
+REV-008;El Jueves;Revista
+DVD-001;Matrix;DVD
+DVD-002;El señor de los anillos: La comunidad del anillo;DVD
+DVD-003;Amélie;DVD
+DVD-004;Cinema Paradiso;DVD
+DVD-005;Los chicos del coro;DVD
+DVD-006;La vida es bella;DVD
+DVD-007;El laberinto del fauno;DVD
+DVD-008;Buscando a Nemo;DVD
+ORD-001;Ordenador portátil HP 250 G9;Ordenador
+ORD-002;Ordenador de sobremesa Lenovo ThinkCentre;Ordenador
+ORD-003;Portátil Acer Aspire 3;Ordenador
+ORD-004;Mini PC Intel NUC;Ordenador
+ORD-005;Portátil Dell Latitude 5440;Ordenador
+ORD-006;Chromebook Lenovo IdeaPad;Ordenador
+JUE-001;Ajedrez de madera;Juego
+JUE-002;Scrabble;Juego
+JUE-003;Catan;Juego
+JUE-004;Dixit;Juego
+JUE-005;Parchís clásico;Juego
+OTR-001;Calculadora científica Casio;Otro
+OTR-002;Proyector Epson EB-X06;Otro
+OTR-003;Mochila de transporte de portátiles;Otro
+OTR-004;Micrófono de solapa;Otro
+OTR-005;Trípode para cámara;Otro

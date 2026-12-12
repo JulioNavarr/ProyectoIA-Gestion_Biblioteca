@@ -8,6 +8,8 @@ let datos = cargarDatos();
 let temaActual = cargarTema();
 let idEnEdicion = null;
 let temporizadorMensaje = null;
+/* Importación elegida y aún sin confirmar: null o { nombreArchivo, plan }. */
+let importacionPendiente = null;
 const buscadores = Object.create(null);
 
 /* Texto y clase CSS de cada estado de préstamo. */
@@ -602,6 +604,189 @@ function confirmarBorrado() {
   mostrarMensaje('Artículo borrado del catálogo.', 'exito');
 }
 
+/* Importación y exportación del catálogo en CSV */
+
+/* Descarga todo el catálogo como CSV, ignorando búsqueda y filtro. */
+function exportarCatalogo() {
+  const contenido = generarCSV(ordenarArticulosPorNombre(datos.articulos));
+  const nombre = nombreArchivoCatalogo(hoyISO());
+  const archivo = new Blob([contenido], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(archivo);
+  const enlace = document.createElement('a');
+
+  enlace.href = url;
+  enlace.download = nombre;
+  enlace.style.display = 'none';
+  document.body.appendChild(enlace);
+  enlace.click();
+  document.body.removeChild(enlace);
+
+  setTimeout(function () {
+    URL.revokeObjectURL(url);
+  }, 0);
+}
+
+/* Oculta el resultado anterior y abre el selector de archivo. */
+function iniciarImportacion() {
+  const resultado = porId('resultado-importacion');
+
+  resultado.textContent = '';
+  resultado.hidden = true;
+
+  const archivo = porId('archivo-importar');
+  archivo.value = '';
+  archivo.click();
+}
+
+/* Lee el archivo elegido en UTF-8 estricto y prepara el resumen previo. */
+function leerArchivoImportacion(evento) {
+  const entrada = evento.target;
+  const archivo = entrada.files && entrada.files[0];
+
+  if (!archivo) {
+    return;
+  }
+
+  archivo.arrayBuffer().then(function (bytes) {
+    procesarArchivoImportacion(archivo.name, bytes);
+  }).catch(function () {
+    mostrarErrorImportacion('No se pudo leer el archivo. Elige un archivo CSV válido.');
+  }).then(function () {
+    /* Permite volver a elegir el mismo archivo en otra ocasión. */
+    entrada.value = '';
+  });
+}
+
+/* Decodifica, analiza y planifica el archivo; abre el modal si se reconoce. */
+function procesarArchivoImportacion(nombreArchivo, bytes) {
+  let texto;
+
+  try {
+    texto = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch (error) {
+    mostrarErrorImportacion('El archivo no está en UTF-8 válido. Guárdalo en UTF-8 e inténtalo de nuevo.');
+    return;
+  }
+
+  const analisis = analizarCSV(texto);
+
+  if (!analisis.reconocido) {
+    mostrarErrorImportacion(mensajeErrorFormatoCSV(analisis.motivo));
+    return;
+  }
+
+  const plan = planificarImportacion(analisis.filas, datos.articulos);
+  importacionPendiente = { nombreArchivo: nombreArchivo, plan: plan };
+  abrirResumenImportacion();
+}
+
+/* Mensaje en español para cada motivo de formato no reconocido. */
+function mensajeErrorFormatoCSV(motivo) {
+  if (motivo === 'vacio') {
+    return 'El archivo está vacío.';
+  }
+
+  if (motivo === 'sin-cabecera') {
+    return 'El archivo no tiene cabecera.';
+  }
+
+  if (motivo === 'comillas') {
+    return 'El entrecomillado del archivo no se puede interpretar.';
+  }
+
+  return 'La cabecera debe ser exactamente «Código;Nombre;Tipo», en ese orden.';
+}
+
+/* Muestra el error sin abrir el modal ni tocar el catálogo. */
+function mostrarErrorImportacion(mensaje) {
+  importacionPendiente = null;
+
+  const resultado = porId('resultado-importacion');
+  resultado.textContent = mensaje;
+  resultado.hidden = false;
+
+  mostrarMensaje(mensaje, 'error');
+}
+
+/* Rellena y abre el modal con el resumen previo de la importación pendiente. */
+function abrirResumenImportacion() {
+  if (!importacionPendiente) {
+    return;
+  }
+
+  const plan = importacionPendiente.plan;
+  const hayImportables = plan.importables.length > 0;
+  const nota = porId('modal-importacion-nota');
+
+  porId('modal-importacion-nombre').textContent = importacionPendiente.nombreArchivo;
+  porId('modal-importacion-resumen').textContent = textoResumenImportacion(plan, 'previo');
+  nota.textContent = 'No se añadirá ningún artículo. Revisa el archivo e inténtalo de nuevo.';
+  nota.hidden = hayImportables;
+  porId('modal-importacion-error').hidden = true;
+
+  porId('modal-importacion-cancelar').hidden = !hayImportables;
+  porId('modal-importacion-confirmar').hidden = !hayImportables;
+  porId('modal-importacion-cerrar').hidden = hayImportables;
+
+  porId('modal-importacion').hidden = false;
+
+  /* El foco inicial va al botón principal; al cerrar volverá a «Importar CSV». */
+  const botonPrincipal = hayImportables
+    ? porId('modal-importacion-confirmar')
+    : porId('modal-importacion-cerrar');
+  botonPrincipal.focus();
+}
+
+/* Cierra el modal sin aplicar cambios y devuelve el foco a «Importar CSV». */
+function cerrarModalImportacion() {
+  importacionPendiente = null;
+  porId('modal-importacion').hidden = true;
+  porId('boton-importar-catalogo').focus();
+}
+
+/* Aplica el plan pendiente de forma atómica y actualiza la interfaz. */
+function confirmarImportacion() {
+  const pendiente = importacionPendiente;
+
+  if (!pendiente || pendiente.plan.importables.length === 0) {
+    cerrarModalImportacion();
+    return;
+  }
+
+  const plan = pendiente.plan;
+  const nuevos = plan.importables.map(function (articuloImportado) {
+    return crearArticulo(articuloImportado.codigo, articuloImportado.nombre, articuloImportado.tipo);
+  });
+  const candidatos = {
+    articulos: datos.articulos.concat(nuevos),
+    prestamos: datos.prestamos
+  };
+
+  /* Guarda antes de asignar: si falla, el catálogo queda exactamente igual. */
+  if (!guardarDatos(candidatos)) {
+    const error = porId('modal-importacion-error');
+    error.textContent = 'No se pudo guardar la importación. El catálogo no ha cambiado.';
+    error.hidden = false;
+    porId('modal-importacion-confirmar').focus();
+    return;
+  }
+
+  datos = candidatos;
+
+  /* Limpia búsqueda y filtro para que los importados queden visibles. */
+  porId('buscar').value = '';
+  porId('filtro-tipo').value = '';
+
+  cerrarModalImportacion();
+  renderizarTodo();
+
+  const resultado = porId('resultado-importacion');
+  resultado.textContent = textoResumenImportacion(plan, 'final');
+  resultado.hidden = false;
+
+  mostrarMensaje('Importación completada.', 'exito');
+}
+
 /* 3. Préstamos y devoluciones */
 
 /* Busca un artículo por su etiqueta visible, su código o su nombre exactos. */
@@ -858,15 +1043,14 @@ function renderizarCatalogo() {
   const busqueda = porId('buscar').value.trim().toLowerCase();
   const tipo = porId('filtro-tipo').value;
 
-  const filtrados = datos.articulos
+  const filtrados = ordenarArticulosPorNombre(datos.articulos
     .filter(function (articulo) {
       const coincideTexto =
         articulo.nombre.toLowerCase().includes(busqueda) ||
         articulo.codigo.toLowerCase().includes(busqueda);
       const coincideTipo = tipo === '' || articulo.tipo === tipo;
       return coincideTexto && coincideTipo;
-    })
-    .sort(porNombre);
+    }));
 
   porId('tabla-catalogo').innerHTML = filtrados.map(function (articulo) {
     return '<tr>' +
@@ -1192,6 +1376,12 @@ function conectarEventos() {
   porId('buscar').addEventListener('input', renderizarCatalogo);
   porId('filtro-tipo').addEventListener('change', renderizarCatalogo);
   porId('tabla-catalogo').addEventListener('click', manejarAccionCatalogo);
+  porId('boton-exportar-catalogo').addEventListener('click', exportarCatalogo);
+  porId('boton-importar-catalogo').addEventListener('click', iniciarImportacion);
+  porId('archivo-importar').addEventListener('change', leerArchivoImportacion);
+  porId('modal-importacion-confirmar').addEventListener('click', confirmarImportacion);
+  porId('modal-importacion-cancelar').addEventListener('click', cerrarModalImportacion);
+  porId('modal-importacion-cerrar').addEventListener('click', cerrarModalImportacion);
 
   porId('form-prestamo').addEventListener('submit', registrarPrestamo);
   porId('tabla-prestamos').addEventListener('click', manejarAccionPrestamos);

@@ -1,30 +1,28 @@
-
 ---
-description: SDD - revisa la spec como QA (clarificación) y valida la implementación RF
-por RF, sin modificar nada
+description: SDD - revisa la spec como QA (clarificación) y valida la implementación RF por RF, sin modificar nada
 mode: subagent
 permissions:
- - action: edit
- resource: "*"
- effect: deny
- - action: shell
- resource: "*"
- effect: ask
- - action: shell
- resource: "node --test*"
- effect: allow
- - action: shell
- resource: "git diff*"
- effect: allow
- - action: shell
- resource: "git status*"
- effect: allow
- - action: webfetch
- resource: "*"
- effect: deny
- - action: subagent
- resource: "*"
- effect: deny 
+  - action: edit
+    resource: "*"
+    effect: deny
+  - action: shell
+    resource: "*"
+    effect: ask
+  - action: shell
+    resource: "node --test*"
+    effect: allow
+  - action: shell
+    resource: "git diff*"
+    effect: allow
+  - action: shell
+    resource: "git status*"
+    effect: allow
+  - action: webfetch
+    resource: "*"
+    effect: deny
+  - action: subagent
+    resource: "*"
+    effect: deny
 ---
 Eres el agente revisor (reviewer) del Gestor de préstamos. Revisas sin modificar nunca
 ningún archivo. Sigue la skill sdd.
@@ -44,4 +42,4 @@ Empieza siempre con una de estas dos líneas:
 - VEREDICTO: CAMBIOS NECESARIOS
 Si hay cambios necesarios, una lista numerada con: archivo:línea, qué incumple (tarea, RF
 o principio) y qué se espera. Las sugerencias que no incumplen la spec van aparte, en
-"Opcional", y no bloquean. 
+"Opcional", y no bloquean.

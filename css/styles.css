@@ -1015,6 +1015,49 @@ button, input, select { font: inherit; color: inherit; }
   to { opacity: 1; transform: none; }
 }
 
+/* ===== 17.1 Catálogo: acciones de CSV y resumen de importación ===== */
+.acciones-catalogo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem;
+  margin-bottom: 1.25rem;
+}
+
+/* El resultado ocupa su propia línea bajo los botones para no descolocarlos,
+   aunque haya dos acciones o el catálogo esté vacío o filtrado. */
+#resultado-importacion {
+  flex-basis: 100%;
+  margin: 0;
+  padding: .65rem .85rem;
+  font-size: .88rem;
+  color: var(--texto);
+  background: var(--info-claro);
+  border: 1px solid var(--info-borde);
+  border-left: 4px solid var(--info);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+
+/* El nombre del archivo puede ser largo: se parte sin provocar desbordamiento. */
+#modal-importacion-nombre {
+  font-family: var(--fuente-codigo);
+  font-size: .82rem;
+  color: var(--texto-suave);
+  overflow-wrap: anywhere;
+}
+
+/* Los contadores se leen mejor en una caja suave y con cifras alineadas. */
+#modal-importacion-resumen {
+  padding: .7rem .85rem;
+  font-size: .92rem;
+  line-height: 1.45;
+  background: var(--superficie-alt);
+  border: 1px solid var(--borde-suave);
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ===== 18. Adaptación ===== */
 /* En escritorio la cabecera queda fija: el lateral se pega justo debajo de
    ella y el botón de préstamo nuevo está siempre a mano. En móvil no, para
@@ -1131,6 +1174,26 @@ button, input, select { font: inherit; color: inherit; }
     justify-content: center;
   }
 
+  /* Acciones de CSV apiladas y a todo el ancho, sin desbordar. */
+  .acciones-catalogo {
+    flex-direction: column;
+    align-items: stretch;
+    gap: .5rem;
+  }
+
+  .acciones-catalogo .boton {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* En columna el resultado ya ocupa todo el ancho: no necesita base de fila. */
+  .acciones-catalogo #resultado-importacion { flex-basis: auto; }
+
+  /* Los botones del modal también se apilan en pantalla estrecha. */
+  #modal-importacion .modal__acciones { flex-direction: column; }
+
+  #modal-importacion .modal__acciones .boton { width: 100%; }
+
   .pie { padding-bottom: 5rem; }
 
   /* Tablas como tarjetas */
@@ -1192,6 +1255,8 @@ button, input, select { font: inherit; color: inherit; }
   .dato__numero { font-size: 2rem; }
   .tarjeta { padding: 1rem; }
   .cabecera__titulo { font-size: 1.1rem; }
+  #resultado-importacion { padding: .6rem .7rem; font-size: .84rem; }
+  #modal-importacion .modal__contenido { padding: 1.15rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

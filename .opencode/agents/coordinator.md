@@ -1,4 +1,3 @@
-
 ---
 description: SDD - coordina el flujo SDD completo con planner, implementer y reviewer, y
 transmite el contexto entre fases
